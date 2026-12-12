@@ -1,40 +1,447 @@
-<!doctype html><html lang="ps" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>د استاد مدیریت | نور القرآن اکاډمي</title><style>
-:root{--g:#123f35;--g2:#1c5b4a;--gold:#c9a65b;--bg:#f6f7f3;--ink:#20312c;--muted:#68756e;--line:#e4e8e1;--red:#a33b32}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,"Segoe UI",Arial,sans-serif;line-height:1.6}button,input,select,textarea{font:inherit}.shell{max-width:1180px;margin:auto;padding:20px}.head{background:var(--g);color:white;padding:18px 22px;border-radius:18px;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}.head small{color:#e6dfc9}.card{background:white;border:1px solid var(--line);border-radius:16px;padding:20px;margin-top:18px;box-shadow:0 8px 25px #173c2d0b}.hidden{display:none!important}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px}.field{display:flex;flex-direction:column;gap:5px}.field label{font-size:.92rem;color:var(--muted)}input,select,textarea{width:100%;padding:11px 12px;border:1px solid var(--line);border-radius:10px;background:white;color:var(--ink)}textarea{min-height:75px}button,.btn{border:0;border-radius:10px;padding:10px 16px;background:var(--g2);color:white;cursor:pointer}.secondary{background:#eaf0eb;color:var(--g)}.danger{background:#a33b32}.tabs{display:flex;gap:8px;flex-wrap:wrap;margin:16px 0}.tabs button.active{background:var(--gold);color:#172c24}.status{padding:10px 12px;border-radius:10px;background:#eef5ef;margin:12px 0}.error{background:#fff0ee;color:#8b2f27}.tablewrap{overflow:auto}table{border-collapse:collapse;width:100%;min-width:650px}th,td{text-align:right;padding:10px;border-bottom:1px solid var(--line);font-size:.92rem}th{color:var(--muted);background:#fafbf8}.muted{color:var(--muted);font-size:.9rem}.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.row>*{flex:1}.footer{padding:20px;text-align:center;color:var(--muted);font-size:.85rem}@media(max-width:600px){.shell{padding:12px}.card{padding:14px}}
-</style></head><body><div class="shell"><div class="head"><div><div style="font-size:1.35rem;font-weight:800">نور القرآن اکاډمي</div><small>د استاد د مدیریت ځانګړې پاڼه — الحافظ قاري صفي الله سيدي</small></div><a class="btn secondary" href="./index.html">اصلي وېب‌پاڼه</a></div>
-<section id="setup" class="card"><h2>لومړنی تخنیکي تنظیم</h2><p>دا مدیریتي پاڼه د Supabase خوندي ډیټابېس سره نښلي. د پروژې URL او anon key لاندې ولیکئ. دا عامه anon key ده؛ د service_role پټ key هېڅکله دلته مه لیکئ.</p><div class="grid"><div class="field"><label>Supabase Project URL</label><input id="projectUrl" placeholder="https://xxxxxxxx.supabase.co"></div><div class="field"><label>Supabase anon public key</label><input id="anonKey" placeholder="eyJ..."></div></div><div class="row" style="margin-top:12px"><button id="saveConfig">تنظیمات خوندي کول</button><button class="secondary" id="clearConfig">پاکول</button></div><p class="muted">دا معلومات یوازې په همدې براوزر کې ساتل کېږي. د ډیټابېس جوړولو لپاره د لارښود SQL فایل اجرا کړئ.</p></section>
-<section id="login" class="card hidden"><h2>د استاد ننوتل</h2><p class="muted">د استاد حساب باید په Supabase کې د پروژې مالک له خوا جوړ شي؛ عامه ثبت‌نام بند وساتئ.</p><div class="grid"><div class="field"><label>رسمي برېښنالیک</label><input id="email" type="email" value="safiullahsaidy792@gmail.com" autocomplete="username"></div><div class="field"><label>پټنوم</label><input id="password" type="password" autocomplete="current-password"></div></div><div class="row" style="margin-top:12px"><button id="signIn">ننوتل</button></div><div id="loginMsg" class="status hidden"></div></section>
-<section id="app" class="hidden"><div class="card"><div class="row"><div><h2 style="margin:0">د مدیریت ډشبورډ</h2><div class="muted" id="signedAs"></div></div><button class="danger" id="signOut">وتل</button></div><div class="tabs" id="tabs"><button class="active" data-tab="students">زده‌کوونکي</button><button data-tab="lessons">درسونه</button><button data-tab="attendance">حاضري</button><button data-tab="progress">پرمختګ</button><button data-tab="payments">فیسونه</button></div><div id="notice" class="status hidden"></div><div id="panel"></div></div></section>
-<div class="footer">د زده‌کوونکو شخصي معلومات محرم وساتئ. د ماشومانو د معلوماتو د ثبت لپاره د مور، پلار یا قانوني سرپرست اجازه واخلئ.</div></div>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script>
-const $=id=>document.getElementById(id);let sb=null,active='students';const configKey='noorAcademySupabaseConfig';const fields={students:[['full_name','د زده‌کوونکي نوم','text',true],['guardian_name','د سرپرست نوم','text',false],['contact','د اړیکې شمېره/ایمیل','text',false],['age_group','ډله','select',['ماشومان','لویان']],['course','کورس','select',['د قرآن لوستل','تجوید','حفظ','اسلامي بنسټیز معلومات']],['status','حالت','select',['فعال','تم شوی','بشپړ شوی']]],lessons:[['student_id','زده‌کوونکی','student',true],['lesson_date','د درس نېټه','date',true],['start_time','وخت','time',false],['topic','د درس موضوع','text',false],['meeting_link','د آنلاین ټولګي لینک','url',false]],attendance:[['student_id','زده‌کوونکی','student',true],['lesson_date','نېټه','date',true],['status','حاضري','select',['حاضر','غایب','رخصت']]],progress:[['student_id','زده‌کوونکی','student',true],['course','کورس','text',false],['stage','د زده‌کړې پړاو','text',true],['notes','یادښتونه','textarea',false]],payments:[['student_id','زده‌کوونکی','student',true],['amount','اندازه','number',true],['currency','پولي واحد','select',['USD','AFN','EUR']],['payment_date','نېټه','date',true],['status','حالت','select',['ورکړل شوی','پاتې']],['notes','یادښتونه','text',false]]};const titles={students:'زده‌کوونکي',lessons:'درسونه او مهال‌وېش',attendance:'حاضري',progress:'د زده‌کړې پرمختګ',payments:'فیسونه'};let students=[];
-function msg(t,err=false){$('notice').textContent=t;$('notice').classList.remove('hidden');$('notice').classList.toggle('error',err)}function hideMsg(){$('notice').classList.add('hidden')}
-function init(){let c=JSON.parse(localStorage.getItem(configKey)||'null');if(c&&window.supabase){$('projectUrl').value=c.url;$('anonKey').value=c.key;connect(c.url,c.key)}else{$('setup').classList.remove('hidden');$('login').classList.add('hidden')}}function connect(url,key){
-  try {
-    if (!window.supabase) {
-      throw new Error('د Supabase کتابتون نه دی پورته شوی. انټرنېټ وګورئ.');
-    }
+<!doctype html>
+<html lang="ps" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>د استاد مدیریت | نور القرآن اکاډمي</title>
+<style>
+:root{--g:#123f35;--g2:#1c5b4a;--gold:#c9a65b;--bg:#f6f7f3;--ink:#20312c;--muted:#68756e;--line:#e4e8e1;--red:#a33b32}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,"Segoe UI",Arial,sans-serif;line-height:1.6}
+button,input,select,textarea{font:inherit}
+.shell{max-width:1180px;margin:auto;padding:20px}
+.head{background:var(--g);color:white;padding:18px 22px;border-radius:18px;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.head small{color:#e6dfc9}
+.card{background:white;border:1px solid var(--line);border-radius:16px;padding:20px;margin-top:18px;box-shadow:0 8px 25px #173c2d0b}
+.hidden{display:none!important}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px}
+.field{display:flex;flex-direction:column;gap:5px}
+.field label{font-size:.92rem;color:var(--muted)}
+input,select,textarea{width:100%;padding:11px 12px;border:1px solid var(--line);border-radius:10px;background:white;color:var(--ink)}
+textarea{min-height:75px}
+button,.btn{border:0;border-radius:10px;padding:10px 16px;background:var(--g2);color:white;cursor:pointer}
+.secondary{background:#eaf0eb;color:var(--g)}
+.danger{background:#a33b32}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin:16px 0}
+.tabs button.active{background:var(--gold);color:#172c24}
+.status{padding:10px 12px;border-radius:10px;background:#eef5ef;margin:12px 0}
+.error{background:#fff0ee;color:#8b2f27}
+.tablewrap{overflow:auto}
+table{border-collapse:collapse;width:100%;min-width:650px}
+th,td{text-align:right;padding:10px;border-bottom:1px solid var(--line);font-size:.92rem}
+th{color:var(--muted);background:#fafbf8}
+.muted{color:var(--muted);font-size:.9rem}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.row>*{flex:1}
+.footer{padding:20px;text-align:center;color:var(--muted);font-size:.85rem}
+@media(max-width:600px){.shell{padding:12px}.card{padding:14px}}
+</style>
+</head>
 
-    sb = window.supabase.createClient(url,key);
+<body>
+<div class="shell">
 
-    $('setup').classList.add('hidden');
-    $('login').classList.remove('hidden');
+<div class="head">
+<div>
+<div style="font-size:1.35rem;font-weight:800">نور القرآن اکاډمي</div>
+<small>د استاد د مدیریت ځانګړې پاڼه — الحافظ قاري صفي الله سيدي</small>
+</div>
+<a class="btn secondary" href="./index.html">اصلي وېب‌پاڼه</a>
+</div>
 
-    sb.auth.getSession().then(({data,error}) => {
-      if(error) throw error;
-      if(data.session) showApp(data.session.user);
-    }).catch(e => {
-      alert('د ننوتلو ستونزه: ' + e.message);
-    });
+<section id="setup" class="card">
+<h2>لومړنی تخنیکي تنظیم</h2>
+<p>دا مدیریتي پاڼه د Supabase ډیټابېس سره نښلي. د پروژې URL او عامه anon key ولیکئ. د service_role پټ key هېڅکله دلته مه لیکئ.</p>
 
-  } catch(e) {
-    $('setup').classList.remove('hidden');
-    alert('د نښلولو ستونزه: ' + e.message);
-  }
-}try{sb=window.supabase.createClient(url,key);$('setup').classList.add('hidden');$('login').classList.remove('hidden');sb.auth.getSession().then(({data})=>{if(data.session)showApp(data.session.user)})}catch(e){msg('د تنظیماتو په لوستلو کې ستونزه ده.',true)}}
-$('saveConfig').onclick=()=>{const url=$('projectUrl').value.trim(),key=$('anonKey').value.trim();if(!url.startsWith('https://')||!key){alert('سم Project URL او anon key ولیکئ.');return}localStorage.setItem(configKey,JSON.stringify({url,key}));connect(url,key)};$('clearConfig').onclick=()=>{localStorage.removeItem(configKey);location.reload()};$('signIn').onclick=async()=>{let {data,error}=await sb.auth.signInWithPassword({email:$('email').value.trim(),password:$('password').value});if(error){$('loginMsg').textContent='ننوتل بریالي نه شول: '+error.message;$('loginMsg').classList.remove('hidden');return}showApp(data.user)};$('signOut').onclick=async()=>{await sb.auth.signOut();$('app').classList.add('hidden');$('login').classList.remove('hidden')};function showApp(user){$('login').classList.add('hidden');$('app').classList.remove('hidden');$('signedAs').textContent='ننوتلی حساب: '+user.email;loadTab(active)}
-$('tabs').onclick=e=>{let b=e.target.closest('button[data-tab]');if(!b)return;active=b.dataset.tab;document.querySelectorAll('.tabs button').forEach(x=>x.classList.toggle('active',x===b));loadTab(active)};
-function control(f){let [name,label,type,extra]=f,req=Array.isArray(extra)?false:!!extra,attr=req?'required':'';if(type==='student')return `<div class="field"><label>${label}</label><select name="${name}" required id="studentSelect"><option value="">زده‌کوونکی وټاکئ</option>${students.map(s=>`<option value="${s.id}">${esc(s.full_name)}</option>`).join('')}</select></div>`;if(type==='select')return `<div class="field"><label>${label}</label><select name="${name}" ${attr}>${(extra||[]).map(v=>`<option>${v}</option>`).join('')}</select></div>`;if(type==='textarea')return `<div class="field" style="grid-column:1/-1"><label>${label}</label><textarea name="${name}" ${attr}></textarea></div>`;return `<div class="field"><label>${label}</label><input name="${name}" type="${type}" ${attr}></div>`}
-function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
-async function loadTab(tab){hideMsg();let {data:st,error:se}=await sb.from('students').select('id,full_name').order('full_name');students=st||[];if(se){msg('ډیټابېس ته لاسرسی نشته. د SQL لارښود او RLS پالیسۍ وګورئ. '+se.message,true);return}let {data,error}=await sb.from(tab).select('*').order('created_at',{ascending:false}).limit(100);if(error){msg('د معلوماتو لوستل ناکام شول: '+error.message,true);return}let html=`<h3>${titles[tab]}</h3><form id="recordForm"><div class="grid">${fields[tab].map(control).join('')}</div><button style="margin-top:14px" type="submit">ثبتول</button></form><h3 style="margin-top:28px">ثبت شوي معلومات</h3><div class="tablewrap"><table><thead><tr>${fields[tab].map(f=>`<th>${f[1]}</th>`).join('')}<th>عمل</th></tr></thead><tbody>${(data||[]).map(r=>`<tr>${fields[tab].map(f=>`<td>${esc(f[2]==='student'?(students.find(s=>s.id===r[f[0]])||{}).full_name||'—':r[f[0]])}</td>`).join('')}<td><button class="danger" data-delete="${r.id}">ړنګول</button></td></tr>`).join('')||`<tr><td colspan="${fields[tab].length+1}">تر اوسه معلومات نشته.</td></tr>`}</tbody></table></div>`;$('panel').innerHTML=html;$('recordForm').onsubmit=async e=>{e.preventDefault();let obj=Object.fromEntries(new FormData(e.currentTarget).entries());for(let k of Object.keys(obj))if(obj[k]==='')obj[k]=null;let {error}=await sb.from(tab).insert(obj);if(error){msg('ثبت ناکام شو: '+error.message,true)}else{msg('معلومات په بریالیتوب ثبت شول.');loadTab(tab)}};$('panel').onclick=async e=>{let b=e.target.closest('[data-delete]');if(!b)return;if(!confirm('دا ریکارډ ړنګ شي؟'))return;let {error}=await sb.from(tab).delete().eq('id',b.dataset.delete);if(error)msg('ړنګول ناکام شول: '+error.message,true);else loadTab(tab)}}}
+<div class="grid">
+<div class="field">
+<label>Supabase Project URL</label>
+<input id="projectUrl" placeholder="https://xxxxxxxx.supabase.co">
+</div>
+<div class="field">
+<label>Supabase anon public key</label>
+<input id="anonKey" placeholder="عامه Publishable یا anon key">
+</div>
+</div>
+
+<div class="row" style="margin-top:12px">
+<button id="saveConfig">تنظیمات خوندي کول</button>
+<button class="secondary" id="clearConfig">پاکول</button>
+</div>
+<p class="muted">دا معلومات یوازې په همدې براوزر کې ساتل کېږي.</p>
+</section>
+
+<section id="login" class="card hidden">
+<h2>د استاد ننوتل</h2>
+<p class="muted">د استاد حساب باید په Supabase کې جوړ شوی وي.</p>
+
+<div class="grid">
+<div class="field">
+<label>رسمي برېښنالیک</label>
+<input id="email" type="email" value="safiullahsaidy792@gmail.com" autocomplete="username">
+</div>
+<div class="field">
+<label>پټنوم</label>
+<input id="password" type="password" autocomplete="current-password">
+</div>
+</div>
+
+<div class="row" style="margin-top:12px">
+<button id="signIn">ننوتل</button>
+</div>
+<div id="loginMsg" class="status hidden"></div>
+</section>
+
+<section id="app" class="hidden">
+<div class="card">
+<div class="row">
+<div>
+<h2 style="margin:0">د مدیریت ډشبورډ</h2>
+<div class="muted" id="signedAs"></div>
+</div>
+<button class="danger" id="signOut">وتل</button>
+</div>
+
+<div class="tabs" id="tabs">
+<button class="active" data-tab="students">زده‌کوونکي</button>
+<button data-tab="lessons">درسونه</button>
+<button data-tab="attendance">حاضري</button>
+<button data-tab="progress">پرمختګ</button>
+<button data-tab="payments">فیسونه</button>
+</div>
+
+<div id="notice" class="status hidden"></div>
+<div id="panel"></div>
+</div>
+</section>
+
+<div class="footer">
+د زده‌کوونکو شخصي معلومات محرم وساتئ. د ماشومانو د معلوماتو د ثبت لپاره د سرپرست اجازه واخلئ.
+</div>
+
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+<script>
+const $=id=>document.getElementById(id);
+
+let sb=null;
+let active='students';
+const configKey='noorAcademySupabaseConfig';
+
+const fields={
+students:[
+['full_name','د زده‌کوونکي نوم','text',true],
+['guardian_name','د سرپرست نوم','text',false],
+['contact','د اړیکې شمېره/ایمیل','text',false],
+['age_group','ډله','select',['ماشومان','لویان']],
+['course','کورس','select',['د قرآن لوستل','تجوید','حفظ','اسلامي بنسټیز معلومات']],
+['status','حالت','select',['فعال','تم شوی','بشپړ شوی']]
+],
+lessons:[
+['student_id','زده‌کوونکی','student',true],
+['lesson_date','د درس نېټه','date',true],
+['start_time','وخت','time',false],
+['topic','د درس موضوع','text',false],
+['meeting_link','د آنلاین ټولګي لینک','url',false]
+],
+attendance:[
+['student_id','زده‌کوونکی','student',true],
+['lesson_date','نېټه','date',true],
+['status','حاضري','select',['حاضر','غایب','رخصت']]
+],
+progress:[
+['student_id','زده‌کوونکی','student',true],
+['course','کورس','text',false],
+['stage','د زده‌کړې پړاو','text',true],
+['notes','یادښتونه','textarea',false]
+],
+payments:[
+['student_id','زده‌کوونکی','student',true],
+['amount','اندازه','number',true],
+['currency','پولي واحد','select',['USD','AFN','EUR']],
+['payment_date','نېټه','date',true],
+['status','حالت','select',['ورکړل شوی','پاتې']],
+['notes','یادښتونه','text',false]
+]
+};
+
+const titles={
+students:'زده‌کوونکي',
+lessons:'درسونه او مهال‌وېش',
+attendance:'حاضري',
+progress:'د زده‌کړې پرمختګ',
+payments:'فیسونه'
+};
+
+let students=[];
+
+function msg(t,err=false){
+$('notice').textContent=t;
+$('notice').classList.remove('hidden');
+$('notice').classList.toggle('error',err);
+}
+
+function hideMsg(){
+$('notice').classList.add('hidden');
+}
+
+function init(){
+let c=JSON.parse(localStorage.getItem(configKey)||'null');
+
+if(c&&window.supabase){
+$('projectUrl').value=c.url;
+$('anonKey').value=c.key;
+connect(c.url,c.key);
+}else{
+$('setup').classList.remove('hidden');
+$('login').classList.add('hidden');
+}
+}
+
+function connect(url,key){
+try{
+if(!window.supabase){
+throw new Error('د Supabase کتابتون نه دی پورته شوی. انټرنېټ وګورئ.');
+}
+
+sb=window.supabase.createClient(url,key);
+
+$('setup').classList.add('hidden');
+$('login').classList.remove('hidden');
+
+sb.auth.getSession().then(({data,error})=>{
+if(error)throw error;
+if(data.session)showApp(data.session.user);
+}).catch(e=>{
+alert('د ننوتلو ستونزه: '+e.message);
+});
+
+}catch(e){
+$('setup').classList.remove('hidden');
+alert('د نښلولو ستونزه: '+e.message);
+}
+}
+
+$('saveConfig').onclick=()=>{
+const url=$('projectUrl').value.trim();
+const key=$('anonKey').value.trim();
+
+if(!url.startsWith('https://')||!key){
+alert('سم Project URL او anon key ولیکئ.');
+return;
+}
+
+localStorage.setItem(configKey,JSON.stringify({url,key}));
+connect(url,key);
+};
+
+$('clearConfig').onclick=()=>{
+localStorage.removeItem(configKey);
+location.reload();
+};
+
+$('signIn').onclick=async()=>{
+if(!sb){
+alert('لومړی ډیټابېس سره نښلول اړین دي.');
+return;
+}
+
+let {data,error}=await sb.auth.signInWithPassword({
+email:$('email').value.trim(),
+password:$('password').value
+});
+
+if(error){
+$('loginMsg').textContent='ننوتل بریالي نه شول: '+error.message;
+$('loginMsg').classList.remove('hidden');
+return;
+}
+
+showApp(data.user);
+};
+
+$('signOut').onclick=async()=>{
+await sb.auth.signOut();
+$('app').classList.add('hidden');
+$('login').classList.remove('hidden');
+};
+
+function showApp(user){
+$('login').classList.add('hidden');
+$('app').classList.remove('hidden');
+$('signedAs').textContent='ننوتلی حساب: '+user.email;
+loadTab(active);
+}
+
+$('tabs').onclick=e=>{
+let b=e.target.closest('button[data-tab]');
+if(!b)return;
+
+active=b.dataset.tab;
+
+document.querySelectorAll('.tabs button').forEach(x=>{
+x.classList.toggle('active',x===b);
+});
+
+loadTab(active);
+};
+
+function control(f){
+let [name,label,type,extra]=f;
+let req=Array.isArray(extra)?false:!!extra;
+let attr=req?'required':'';
+
+if(type==='student'){
+return `<div class="field">
+<label>${label}</label>
+<select name="${name}" required id="studentSelect">
+<option value="">زده‌کوونکی وټاکئ</option>
+${students.map(s=>`<option value="${s.id}">${esc(s.full_name)}</option>`).join('')}
+</select>
+</div>`;
+}
+
+if(type==='select'){
+return `<div class="field">
+<label>${label}</label>
+<select name="${name}" ${attr}>
+${(extra||[]).map(v=>`<option>${v}</option>`).join('')}
+</select>
+</div>`;
+}
+
+if(type==='textarea'){
+return `<div class="field" style="grid-column:1/-1">
+<label>${label}</label>
+<textarea name="${name}" ${attr}></textarea>
+</div>`;
+}
+
+return `<div class="field">
+<label>${label}</label>
+<input name="${name}" type="${type}" ${attr}>
+</div>`;
+}
+
+function esc(s){
+return String(s??'').replace(/[&<>"']/g,c=>({
+'&':'&amp;',
+'<':'&lt;',
+'>':'&gt;',
+'"':'&quot;',
+"'":'&#39;'
+}[c]));
+}
+
+async function loadTab(tab){
+hideMsg();
+
+let {data:st,error:se}=await sb
+.from('students')
+.select('id,full_name')
+.order('full_name');
+
+students=st||[];
+
+if(se){
+msg('ډیټابېس ته لاسرسی نشته. د SQL لارښود او RLS پالیسۍ وګورئ. '+se.message,true);
+return;
+}
+
+let {data,error}=await sb
+.from(tab)
+.select('*')
+.order('created_at',{ascending:false})
+.limit(100);
+
+if(error){
+msg('د معلوماتو لوستل ناکام شول: '+error.message,true);
+return;
+}
+
+let html=`
+<h3>${titles[tab]}</h3>
+
+<form id="recordForm">
+<div class="grid">
+${fields[tab].map(control).join('')}
+</div>
+<button style="margin-top:14px" type="submit">ثبتول</button>
+</form>
+
+<h3 style="margin-top:28px">ثبت شوي معلومات</h3>
+
+<div class="tablewrap">
+<table>
+<thead>
+<tr>
+${fields[tab].map(f=>`<th>${f[1]}</th>`).join('')}
+<th>عمل</th>
+</tr>
+</thead>
+
+<tbody>
+${(data||[]).map(r=>`
+<tr>
+${fields[tab].map(f=>`
+<td>${esc(
+f[2]==='student'
+?(students.find(s=>s.id===r[f[0]])||{}).full_name||'—'
+:r[f[0]]
+)}</td>
+`).join('')}
+<td><button class="danger" data-delete="${r.id}">ړنګول</button></td>
+</tr>
+`).join('')||`
+<tr>
+<td colspan="${fields[tab].length+1}">تر اوسه معلومات نشته.</td>
+</tr>
+`}
+</tbody>
+</table>
+</div>
+`;
+
+$('panel').innerHTML=html;
+
+$('recordForm').onsubmit=async e=>{
+e.preventDefault();
+
+let obj=Object.fromEntries(new FormData(e.currentTarget).entries());
+
+for(let k of Object.keys(obj)){
+if(obj[k]==='')obj[k]=null;
+}
+
+let {error}=await sb.from(tab).insert(obj);
+
+if(error){
+msg('ثبت ناکام شو: '+error.message,true);
+}else{
+msg('معلومات په بریالیتوب ثبت شول.');
+loadTab(tab);
+}
+};
+
+$('panel').onclick=async e=>{
+let b=e.target.closest('[data-delete]');
+if(!b)return;
+
+if(!confirm('دا ریکارډ ړنګ شي؟'))return;
+
+let {error}=await sb.from(tab).delete().eq('id',b.dataset.delete);
+
+if(error){
+msg('ړنګول ناکام شول: '+error.message,true);
+}else{
+loadTab(tab);
+}
+};
+}
+
 init();
-</script></body></html>
+</script>
+</body>
+</html>
