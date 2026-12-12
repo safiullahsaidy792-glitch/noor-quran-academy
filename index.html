@@ -93,5 +93,43 @@ document.getElementById('year').textContent=new Date().getFullYear();
 document.getElementById('regForm').addEventListener('submit',e=>{e.preventDefault();const f=e.currentTarget;const v=Object.fromEntries(new FormData(f).entries());const subject=encodeURIComponent('Noor Quran Academy — Student enquiry');const body=encodeURIComponent('Name: '+v.name+'\nEmail: '+v.email+'\nCountry: '+v.country+'\nStudent age: '+v.age+'\nCourse: '+v.course+'\nPreferred language: '+v.language+'\nMessage: '+(v.message||''));window.location.href='mailto:safiullahsaidy792@gmail.com?subject='+subject+'&body='+body;document.getElementById('formStatus').textContent='Your email app should open with the enquiry prepared. Please send the email to complete your request.';});
 setLang('ps');
 </script>
-<footer style="text-align:center;padding:18px;font-size:13px;color:#66736d"><a href="./admin.html" style="text-decoration:underline">د استاد د مدیریت ننوتل</a></footer>
+<div style="text-align:center; padding:30px 15px; background:#f8f5eb;">
+  <a id="meetClassBtn"
+     href="https://meet.google.com/igt-yhmd-byg"
+     target="_blank"
+     rel="noopener noreferrer"
+     style="display:inline-flex; align-items:center; gap:12px;
+     background:#d9ad55; color:#064b3c; padding:18px 35px;
+     border-radius:50px; font-size:22px; font-weight:bold;
+     text-decoration:none; box-shadow:0 4px 12px #0002;">
+     🎥 انلاین ټولګي ته داخلېدل
+  </a>
+</div>
+
+<script>
+const meetTexts = {
+  ps: "🎥 انلاین ټولګي ته داخلېدل",
+  fa: "🎥 ورود به صنف آنلاین",
+  ar: "🎥 دخول الصف عبر الإنترنت",
+  en: "🎥 Join Online Class",
+  de: "🎥 Online-Unterricht beitreten",
+  fr: "🎥 Rejoindre le cours en ligne",
+  nl: "🎥 De online les bijwonen"
+};
+
+const meetLanguage = document.getElementById("language");
+const meetButton = document.getElementById("meetClassBtn");
+
+function updateMeetButton() {
+  if (meetLanguage && meetButton) {
+    meetButton.textContent =
+      meetTexts[meetLanguage.value] || meetTexts.ps;
+  }
+}
+
+if (meetLanguage) {
+  meetLanguage.addEventListener("change", updateMeetButton);
+}
+updateMeetButton();
+</script><footer style="text-align:center;padding:18px;font-size:13px;color:#66736d"><a href="./admin.html" style="text-decoration:underline">د استاد د مدیریت ننوتل</a></footer>
 </body></html>
