@@ -8,7 +8,29 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script>
 const $=id=>document.getElementById(id);let sb=null,active='students';const configKey='noorAcademySupabaseConfig';const fields={students:[['full_name','د زده‌کوونکي نوم','text',true],['guardian_name','د سرپرست نوم','text',false],['contact','د اړیکې شمېره/ایمیل','text',false],['age_group','ډله','select',['ماشومان','لویان']],['course','کورس','select',['د قرآن لوستل','تجوید','حفظ','اسلامي بنسټیز معلومات']],['status','حالت','select',['فعال','تم شوی','بشپړ شوی']]],lessons:[['student_id','زده‌کوونکی','student',true],['lesson_date','د درس نېټه','date',true],['start_time','وخت','time',false],['topic','د درس موضوع','text',false],['meeting_link','د آنلاین ټولګي لینک','url',false]],attendance:[['student_id','زده‌کوونکی','student',true],['lesson_date','نېټه','date',true],['status','حاضري','select',['حاضر','غایب','رخصت']]],progress:[['student_id','زده‌کوونکی','student',true],['course','کورس','text',false],['stage','د زده‌کړې پړاو','text',true],['notes','یادښتونه','textarea',false]],payments:[['student_id','زده‌کوونکی','student',true],['amount','اندازه','number',true],['currency','پولي واحد','select',['USD','AFN','EUR']],['payment_date','نېټه','date',true],['status','حالت','select',['ورکړل شوی','پاتې']],['notes','یادښتونه','text',false]]};const titles={students:'زده‌کوونکي',lessons:'درسونه او مهال‌وېش',attendance:'حاضري',progress:'د زده‌کړې پرمختګ',payments:'فیسونه'};let students=[];
 function msg(t,err=false){$('notice').textContent=t;$('notice').classList.remove('hidden');$('notice').classList.toggle('error',err)}function hideMsg(){$('notice').classList.add('hidden')}
-function init(){let c=JSON.parse(localStorage.getItem(configKey)||'null');if(c&&window.supabase){$('projectUrl').value=c.url;$('anonKey').value=c.key;connect(c.url,c.key)}else{$('setup').classList.remove('hidden');$('login').classList.add('hidden')}}function connect(url,key){try{sb=window.supabase.createClient(url,key);$('setup').classList.add('hidden');$('login').classList.remove('hidden');sb.auth.getSession().then(({data})=>{if(data.session)showApp(data.session.user)})}catch(e){msg('د تنظیماتو په لوستلو کې ستونزه ده.',true)}}
+function init(){let c=JSON.parse(localStorage.getItem(configKey)||'null');if(c&&window.supabase){$('projectUrl').value=c.url;$('anonKey').value=c.key;connect(c.url,c.key)}else{$('setup').classList.remove('hidden');$('login').classList.add('hidden')}}function connect(url,key){
+  try {
+    if (!window.supabase) {
+      throw new Error('د Supabase کتابتون نه دی پورته شوی. انټرنېټ وګورئ.');
+    }
+
+    sb = window.supabase.createClient(url,key);
+
+    $('setup').classList.add('hidden');
+    $('login').classList.remove('hidden');
+
+    sb.auth.getSession().then(({data,error}) => {
+      if(error) throw error;
+      if(data.session) showApp(data.session.user);
+    }).catch(e => {
+      alert('د ننوتلو ستونزه: ' + e.message);
+    });
+
+  } catch(e) {
+    $('setup').classList.remove('hidden');
+    alert('د نښلولو ستونزه: ' + e.message);
+  }
+}try{sb=window.supabase.createClient(url,key);$('setup').classList.add('hidden');$('login').classList.remove('hidden');sb.auth.getSession().then(({data})=>{if(data.session)showApp(data.session.user)})}catch(e){msg('د تنظیماتو په لوستلو کې ستونزه ده.',true)}}
 $('saveConfig').onclick=()=>{const url=$('projectUrl').value.trim(),key=$('anonKey').value.trim();if(!url.startsWith('https://')||!key){alert('سم Project URL او anon key ولیکئ.');return}localStorage.setItem(configKey,JSON.stringify({url,key}));connect(url,key)};$('clearConfig').onclick=()=>{localStorage.removeItem(configKey);location.reload()};$('signIn').onclick=async()=>{let {data,error}=await sb.auth.signInWithPassword({email:$('email').value.trim(),password:$('password').value});if(error){$('loginMsg').textContent='ننوتل بریالي نه شول: '+error.message;$('loginMsg').classList.remove('hidden');return}showApp(data.user)};$('signOut').onclick=async()=>{await sb.auth.signOut();$('app').classList.add('hidden');$('login').classList.remove('hidden')};function showApp(user){$('login').classList.add('hidden');$('app').classList.remove('hidden');$('signedAs').textContent='ننوتلی حساب: '+user.email;loadTab(active)}
 $('tabs').onclick=e=>{let b=e.target.closest('button[data-tab]');if(!b)return;active=b.dataset.tab;document.querySelectorAll('.tabs button').forEach(x=>x.classList.toggle('active',x===b));loadTab(active)};
 function control(f){let [name,label,type,extra]=f,req=Array.isArray(extra)?false:!!extra,attr=req?'required':'';if(type==='student')return `<div class="field"><label>${label}</label><select name="${name}" required id="studentSelect"><option value="">زده‌کوونکی وټاکئ</option>${students.map(s=>`<option value="${s.id}">${esc(s.full_name)}</option>`).join('')}</select></div>`;if(type==='select')return `<div class="field"><label>${label}</label><select name="${name}" ${attr}>${(extra||[]).map(v=>`<option>${v}</option>`).join('')}</select></div>`;if(type==='textarea')return `<div class="field" style="grid-column:1/-1"><label>${label}</label><textarea name="${name}" ${attr}></textarea></div>`;return `<div class="field"><label>${label}</label><input name="${name}" type="${type}" ${attr}></div>`}
